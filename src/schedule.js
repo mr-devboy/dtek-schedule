@@ -10,9 +10,11 @@ import {
   getNextDay,
   loadLastMessage,
   saveLastMessage,
-  useSchedule,
+  sortIntervals,
+  useIntervals,
 } from "./helpers/index.js"
 import {
+  Day,
   DayTitle,
   GROUP,
   hours,
@@ -24,6 +26,7 @@ import {
   RETRIES_TIMEOUT,
   RETRIES_MAX_COUNT,
 } from "./constants.js"
+import { equals, strike, subtract } from "./utils.js"
 
 async function loadShutdownsData({ attempt = 0 } = {}) {
   console.log("🌀 Loading shutdowns data...")
@@ -63,88 +66,139 @@ async function loadShutdownsData({ attempt = 0 } = {}) {
   )
 }
 
-function generateSchedule({ data }) {
-  if (!data) return null
+function generateDaySchedule({ day, states }) {
+  if (!states) return null
 
-  console.log("🌀 Generating schedule...")
+  console.log("🌀 Generating day schedule...")
 
   try {
-    const [schedule, setSchedule] = useSchedule([])
+    const [intervals, setIntervals] = useIntervals([])
 
     hours.forEach((hour) => {
-      const state = data[hour + 1]
+      const state = states[hour + 1]
 
       switch (state) {
         case PowerState.ON:
-          setSchedule(createInterval({ hour, power: true }))
+          setIntervals(createInterval({ hour, power: true }))
           break
 
         case PowerState.OFF:
-          setSchedule(createInterval({ hour, power: false }))
+          setIntervals(createInterval({ hour, power: false }))
           break
 
         case PowerState.HALF_ON:
-          setSchedule(createInterval({ hour, endMin: 30, power: true }))
-          setSchedule(createInterval({ hour, startMin: 30, power: false }))
+          setIntervals(createInterval({ hour, endMin: 30, power: true }))
+          setIntervals(createInterval({ hour, startMin: 30, power: false }))
           break
 
         case PowerState.HALF_OFF:
-          setSchedule(createInterval({ hour, endMin: 30, power: false }))
-          setSchedule(createInterval({ hour, startMin: 30, power: true }))
+          setIntervals(createInterval({ hour, endMin: 30, power: false }))
+          setIntervals(createInterval({ hour, startMin: 30, power: true }))
           break
       }
     })
 
-    console.log("✅ Generating schedule finished.")
+    console.log("✅ Generating day schedule finished.")
 
-    return schedule
+    const isShutdownsExists = intervals.some(({ power }) => !power)
+    isShutdownsExists
+      ? console.log(`🪫 Power shutdowns detected: ${day}.`)
+      : console.log(`🔋 No power shutdowns: ${day}.`)
+
+    return {
+      day,
+      intervals: isShutdownsExists
+        ? intervals.filter(({ power }) => !power)
+        : intervals,
+    }
   } catch (error) {
-    throw Error(`❌ Generating schedule failed: ${error.message}.`)
+    throw Error(`❌ Generating day schedule failed: ${error.message}.`)
   }
 }
 
-function generateScheduleText({ title, schedule }) {
-  if (!schedule) return null
+function generateSchedule({ today, data: days = {} }) {
+  console.log("🌀 Generating schedule...")
 
-  const isShutdownsExists = schedule.some(({ power }) => !power)
-  isShutdownsExists
-    ? console.log(`🪫 Power shutdowns detected: ${title}.`)
-    : console.log(`🔋 No power shutdowns: ${title}.`)
-
-  const periods = isShutdownsExists
-    ? schedule
-        .filter(({ power }) => !power)
-        .map(({ begin, end }) => `🪫 <code>${begin} — ${end}</code>`)
-    : schedule.map(({ begin, end }) => `🔋 <code>${begin} — ${end}</code>`)
-
-  return [`<b>${title}:</b>`, ...periods].join("\n")
+  return [
+    generateDaySchedule({
+      day: Day.TODAY,
+      states: days[today]?.[GROUP],
+    }),
+    generateDaySchedule({
+      day: Day.TOMORROW,
+      states:
+        days[
+          getNextDay({
+            day: today,
+            days,
+          })
+        ]?.[GROUP],
+    }),
+  ].filter(Boolean)
 }
 
-function generateMessage({ sections, updatedAt }) {
+function generateDayScheduleText({ day, intervals, previousIntervals = [] }) {
+  const outdatedIntervals = subtract(previousIntervals, intervals).map(
+    (interval) => ({
+      ...interval,
+      outdated: true,
+    })
+  )
+
+  return [
+    `<b>${DayTitle[day]}:</b>`,
+    ...sortIntervals([...outdatedIntervals, ...intervals]).map(
+      ({ begin, end, power, outdated }) => {
+        const icon = power ? "🔋" : "🪫"
+        const range = `${begin} — ${end}`
+
+        return `${icon} <code>${outdated ? strike(range) : range}</code>`
+      }
+    ),
+  ].join("\n")
+}
+
+function generateMessage({ schedule, previousSchedule = [], updatedAt }) {
   console.log("🌀 Generating message...")
 
-  const body = sections.filter(Boolean).join("\n\n")
+  const body = schedule
+    .map(({ day, intervals }) =>
+      generateDayScheduleText({
+        day,
+        intervals,
+        previousIntervals: previousSchedule.find(
+          ({ day: previousDay }) => previousDay === day
+        )?.intervals,
+      })
+    )
+    .join("\n\n")
 
   const footer = [
     `📢 <i>${updatedAt}</i>`,
     `🤖 <i>${getCurrentTime()}</i>`,
   ].join("\n")
 
-  return { body, footer }
+  return [body, footer].join("\n\n")
 }
 
-async function sendNotification({ body, footer, attempt = 0 }) {
+async function sendNotification({ schedule, updatedAt, attempt = 0 }) {
   if (!TELEGRAM_BOT_TOKEN) throw Error("❌ Missing telegram bot token.")
   if (!TELEGRAM_CHAT_ID) throw Error("❌ Missing telegram chat id.")
 
   console.log("🌀 Sending notification...")
 
-  const text = [body, footer].join("\n\n")
-
   const lastMessage = loadLastMessage() || {}
-  const isBodyChanged = lastMessage.body !== body
-  const isEdit = Boolean(lastMessage.message_id) && !isBodyChanged
-  const isReply = Boolean(lastMessage.message_id) && isBodyChanged
+  const isEdit =
+    Boolean(lastMessage.message_id) && equals(lastMessage.schedule, schedule)
+
+  const previousSchedule = isEdit
+    ? lastMessage.previousSchedule
+    : lastMessage.schedule
+  const text = generateMessage({
+    schedule,
+    previousSchedule,
+    updatedAt,
+  })
 
   try {
     const response = await fetch(
@@ -160,12 +214,6 @@ async function sendNotification({ body, footer, attempt = 0 }) {
           parse_mode: "HTML",
           disable_notification: checkIsNight(),
           message_id: isEdit ? lastMessage.message_id : undefined,
-          reply_parameters: isReply
-            ? {
-                message_id: lastMessage.message_id,
-                allow_sending_without_reply: true,
-              }
-            : undefined,
         }),
       }
     )
@@ -181,7 +229,11 @@ async function sendNotification({ body, footer, attempt = 0 }) {
       throw Error(data.description)
     }
 
-    saveLastMessage({ ...data.result, body })
+    saveLastMessage({
+      ...data.result,
+      schedule,
+      previousSchedule,
+    })
 
     console.log("🟢 Notification sent.")
   } catch (error) {
@@ -191,8 +243,8 @@ async function sendNotification({ body, footer, attempt = 0 }) {
       console.log("🌀 Try sending notification again...")
       await wait(RETRIES_TIMEOUT)
       return await sendNotification({
-        body,
-        footer,
+        schedule,
+        updatedAt,
         attempt: attempt + 1,
       })
     }
@@ -205,36 +257,17 @@ async function sendNotification({ body, footer, attempt = 0 }) {
 
 async function run() {
   const data = await loadShutdownsData()
+  const schedule = generateSchedule(data)
 
-  const { today } = data
-  const tomorrow = getNextDay({ data, day: today })
-
-  const todayData = data.data?.[today]?.[GROUP]
-  const tomorrowData = data.data?.[tomorrow]?.[GROUP]
-
-  const todaySchedule = generateSchedule({ data: todayData })
-  const tomorrowSchedule = generateSchedule({ data: tomorrowData })
-
-  if (!todaySchedule && !tomorrowSchedule) {
+  if (!schedule.length) {
     console.log("🔋 No schedule.")
     return
   }
 
-  const todayText = generateScheduleText({
-    title: DayTitle.TODAY,
-    schedule: todaySchedule,
-  })
-  const tomorrowText = generateScheduleText({
-    title: DayTitle.TOMORROW,
-    schedule: tomorrowSchedule,
-  })
-
-  const message = generateMessage({
-    sections: [todayText, tomorrowText],
+  await sendNotification({
+    schedule,
     updatedAt: data.update,
   })
-
-  await sendNotification(message)
 }
 
 run().catch((error) => {

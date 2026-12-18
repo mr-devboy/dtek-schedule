@@ -14,17 +14,21 @@ export function createInterval({ hour, startMin = 0, endMin = 0, power }) {
   }
 }
 
-export function useSchedule(schedule) {
-  const setSchedule = (interval) => {
-    const last = schedule.at(-1)
+export function sortIntervals(intervals) {
+  return intervals.toSorted((a, b) => a.begin.localeCompare(b.begin))
+}
+
+export function useIntervals(intervals) {
+  const setIntervals = (interval) => {
+    const last = intervals.at(-1)
     if (last?.power === interval.power) {
       last.end = interval.end
     } else {
-      schedule.push(interval)
+      intervals.push(interval)
     }
   }
 
-  return [schedule, setSchedule]
+  return [intervals, setIntervals]
 }
 
 export function getCurrentTime() {
@@ -43,8 +47,8 @@ export function getCurrentTime() {
   return `${date} ${time}`
 }
 
-export function getNextDay({ data, day }) {
-  return Object.keys(data.data ?? {}).find((key) => Number(key) > day)
+export function getNextDay({ day, days }) {
+  return Object.keys(days).find((key) => Number(key) > day)
 }
 
 export function checkIsNight() {
