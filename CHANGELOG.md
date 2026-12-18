@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.1](https://github.com/mr-devboy/dtek-schedule/compare/v4.0.0...v4.0.1) (2026-12-18)
+
+
+### Documentation
+
+* align README wording for pinning and strikethrough ([ef03010](https://github.com/mr-devboy/dtek-schedule/commit/ef03010d40b39abbf60d2e97adfa570bcccf59c3))
+
 ## [4.0.0](https://github.com/mr-devboy/dtek-schedule/compare/v3.0.2...v4.0.0) (2026-12-18)
 
 
