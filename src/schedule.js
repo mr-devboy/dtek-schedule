@@ -9,6 +9,7 @@ import {
   getCurrentTime,
   getNextDay,
   loadLastMessage,
+  requestMessenger,
   saveLastMessage,
   sortIntervals,
   useIntervals,
@@ -201,24 +202,15 @@ async function sendNotification({ schedule, updatedAt, attempt = 0 }) {
   })
 
   try {
-    const response = await fetch(
-      `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/${
-        isEdit ? "editMessageText" : "sendMessage"
-      }`,
+    const data = await requestMessenger(
+      isEdit ? "editMessageText" : "sendMessage",
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: TELEGRAM_CHAT_ID,
-          text,
-          parse_mode: "HTML",
-          disable_notification: checkIsNight(),
-          message_id: isEdit ? lastMessage.message_id : undefined,
-        }),
+        text,
+        parse_mode: "HTML",
+        disable_notification: checkIsNight(),
+        message_id: isEdit ? lastMessage.message_id : undefined,
       }
     )
-
-    const data = await response.json()
 
     if (data.description?.includes("not modified")) {
       console.log("🟡 Notification not changed.")

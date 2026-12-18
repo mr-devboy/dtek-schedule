@@ -1,14 +1,10 @@
 import fs from "node:fs"
-import path from "node:path"
 
 import { LAST_MESSAGE_FILE } from "../constants.js"
+import { loadJson, saveJson } from "../utils.js"
 
 export function loadLastMessage() {
-  if (!fs.existsSync(LAST_MESSAGE_FILE)) return null
-
-  const lastMessage = JSON.parse(
-    fs.readFileSync(LAST_MESSAGE_FILE, "utf8").trim()
-  )
+  const lastMessage = loadJson(LAST_MESSAGE_FILE)
 
   if (lastMessage?.date) {
     const messageDay = new Date(lastMessage.date * 1000).toLocaleDateString(
@@ -34,16 +30,12 @@ export function saveLastMessage({
   schedule,
   previousSchedule,
 } = {}) {
-  fs.mkdirSync(path.dirname(LAST_MESSAGE_FILE), { recursive: true })
-  fs.writeFileSync(
-    LAST_MESSAGE_FILE,
-    JSON.stringify({
-      message_id,
-      date,
-      schedule,
-      previousSchedule,
-    })
-  )
+  saveJson(LAST_MESSAGE_FILE, {
+    message_id,
+    date,
+    schedule,
+    previousSchedule,
+  })
 }
 
 export function deleteLastMessage() {
