@@ -1,15 +1,17 @@
+import { setTimeout as wait } from "node:timers/promises"
+
 import { chromium } from "playwright"
 
 import {
   checkIsNight,
-  createPeriod,
+  createInterval,
+  deleteLastMessage,
   getCurrentTime,
   getNextDay,
   loadLastMessage,
   saveLastMessage,
-  deleteLastMessage,
   useSchedule,
-} from "./helpers.js"
+} from "./helpers/index.js"
 import {
   DayTitle,
   GROUP,
@@ -23,8 +25,8 @@ import {
   RETRIES_MAX_COUNT,
 } from "./constants.js"
 
-const getShutdownsData = async ({ attempt = 0 } = {}) => {
-  console.log("🌀 Getting shutdowns data...")
+async function loadShutdownsData({ attempt = 0 } = {}) {
+  console.log("🌀 Loading shutdowns data...")
 
   const browser = await chromium.launch({ headless: true })
 
@@ -42,22 +44,22 @@ const getShutdownsData = async ({ attempt = 0 } = {}) => {
     }
 
     const data = JSON.parse(match[1])
-    console.log("✅ Getting shutdowns data finished.")
+    console.log("✅ Loading shutdowns data finished.")
     return data
   } catch (error) {
-    console.error(`❌ Getting shutdowns data failed: ${error.message}.`)
+    console.error(`❌ Loading shutdowns data failed: ${error.message}.`)
   } finally {
     await browser.close()
   }
 
   if (attempt < RETRIES_MAX_COUNT) {
-    console.log("🌀 Try getting shutdowns data again...")
-    await new Promise((resolve) => setTimeout(resolve, RETRIES_TIMEOUT))
-    return await getShutdownsData({ attempt: attempt + 1 })
+    console.log("🌀 Try loading shutdowns data again...")
+    await wait(RETRIES_TIMEOUT)
+    return await loadShutdownsData({ attempt: attempt + 1 })
   }
 
   throw Error(
-    `❌ Getting shutdowns data failed after ${RETRIES_MAX_COUNT} retries.`
+    `❌ Loading shutdowns data failed after ${RETRIES_MAX_COUNT} retries.`
   )
 }
 
@@ -74,21 +76,21 @@ function generateSchedule({ data }) {
 
       switch (state) {
         case PowerState.ON:
-          setSchedule(createPeriod({ hour, power: true }))
+          setSchedule(createInterval({ hour, power: true }))
           break
 
         case PowerState.OFF:
-          setSchedule(createPeriod({ hour, power: false }))
+          setSchedule(createInterval({ hour, power: false }))
           break
 
         case PowerState.HALF_ON:
-          setSchedule(createPeriod({ hour, endMin: 30, power: true }))
-          setSchedule(createPeriod({ hour, startMin: 30, power: false }))
+          setSchedule(createInterval({ hour, endMin: 30, power: true }))
+          setSchedule(createInterval({ hour, startMin: 30, power: false }))
           break
 
         case PowerState.HALF_OFF:
-          setSchedule(createPeriod({ hour, endMin: 30, power: false }))
-          setSchedule(createPeriod({ hour, startMin: 30, power: true }))
+          setSchedule(createInterval({ hour, endMin: 30, power: false }))
+          setSchedule(createInterval({ hour, startMin: 30, power: true }))
           break
       }
     })
@@ -187,7 +189,7 @@ async function sendNotification({ body, footer, attempt = 0 }) {
 
     if (attempt < RETRIES_MAX_COUNT) {
       console.log("🌀 Try sending notification again...")
-      await new Promise((resolve) => setTimeout(resolve, RETRIES_TIMEOUT))
+      await wait(RETRIES_TIMEOUT)
       return await sendNotification({
         body,
         footer,
@@ -202,7 +204,7 @@ async function sendNotification({ body, footer, attempt = 0 }) {
 }
 
 async function run() {
-  const data = await getShutdownsData()
+  const data = await loadShutdownsData()
 
   const { today } = data
   const tomorrow = getNextDay({ data, day: today })
