@@ -9,8 +9,10 @@ import {
   getCurrentTime,
   getNextDay,
   loadLastMessage,
+  loadPinnedMessage,
   requestMessenger,
   saveLastMessage,
+  savePinnedMessage,
   sortIntervals,
   useIntervals,
 } from "./helpers/index.js"
@@ -24,6 +26,7 @@ import {
   SHUTDOWNS_PAGE,
   TELEGRAM_BOT_TOKEN,
   TELEGRAM_CHAT_ID,
+  TELEGRAM_PIN_MESSAGE,
   RETRIES_TIMEOUT,
   RETRIES_MAX_COUNT,
 } from "./constants.js"
@@ -228,6 +231,8 @@ async function sendNotification({ schedule, updatedAt, attempt = 0 }) {
     })
 
     console.log("🟢 Notification sent.")
+
+    if (!isEdit) await pinNotification(data.result)
   } catch (error) {
     console.error(`❌ Sending notification failed: ${error.message}.`)
 
@@ -244,6 +249,35 @@ async function sendNotification({ schedule, updatedAt, attempt = 0 }) {
     throw Error(
       `❌ Sending notification failed after ${RETRIES_MAX_COUNT} retries.`
     )
+  }
+}
+
+async function pinNotification({ message_id }) {
+  if (!TELEGRAM_PIN_MESSAGE) return
+
+  console.log("🌀 Pinning notification...")
+
+  const pinnedMessage = loadPinnedMessage()
+
+  try {
+    const pinData = await requestMessenger("pinChatMessage", {
+      message_id,
+      disable_notification: true,
+    })
+    if (!pinData.ok) throw Error(pinData.description)
+
+    savePinnedMessage({ message_id })
+
+    if (pinnedMessage) {
+      const unpinData = await requestMessenger("unpinChatMessage", {
+        message_id: pinnedMessage.message_id,
+      })
+      if (!unpinData.ok) throw Error(unpinData.description)
+    }
+
+    console.log("📌 Notification pinned.")
+  } catch (error) {
+    console.warn(`⚠️ Pinning notification failed: ${error.message}.`)
   }
 }
 
