@@ -29,6 +29,7 @@ import {
   TELEGRAM_PIN_MESSAGE,
   RETRIES_TIMEOUT,
   RETRIES_MAX_COUNT,
+  SERVICE_MESSAGES_LOOKUP_COUNT,
 } from "./constants.js"
 import { equals, strike, subtract } from "./utils.js"
 
@@ -275,9 +276,25 @@ async function pinNotification({ message_id }) {
       if (!unpinData.ok) throw Error(unpinData.description)
     }
 
+    await deleteServiceMessages()
+
     console.log("📌 Notification pinned.")
   } catch (error) {
     console.warn(`⚠️ Pinning notification failed: ${error.message}.`)
+  }
+}
+
+async function deleteServiceMessages() {
+  const { result = [] } = await requestMessenger("getUpdates", {
+    offset: -SERVICE_MESSAGES_LOOKUP_COUNT,
+    allowed_updates: ["channel_post"],
+  })
+  for (const { channel_post: post } of result) {
+    if (!post?.pinned_message && !post?.new_chat_title) continue
+    await requestMessenger("deleteMessage", {
+      chat_id: post.chat.id,
+      message_id: post.message_id,
+    })
   }
 }
 

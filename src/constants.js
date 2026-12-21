@@ -47,5 +47,7 @@ export const PINNED_MESSAGE_FILE = path.join(
   "pinned-message.json",
 )
 
+export const SERVICE_MESSAGES_LOOKUP_COUNT = 10
+
 export const RETRIES_MAX_COUNT = 5
 export const RETRIES_TIMEOUT = 5000
