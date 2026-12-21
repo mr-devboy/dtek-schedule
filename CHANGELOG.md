@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/mr-devboy/dtek-schedule/compare/v4.0.1...v4.1.0) (2026-12-21)
+
+
+### Features
+
+* delete service message after pinning ([51b95ca](https://github.com/mr-devboy/dtek-schedule/commit/51b95cac5fb5c1dbba253004b97a07468e0aacf0))
+
 ## [4.0.1](https://github.com/mr-devboy/dtek-schedule/compare/v4.0.0...v4.0.1) (2026-12-18)
 
 
