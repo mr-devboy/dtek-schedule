@@ -40,15 +40,20 @@ async function loadShutdownsData({ attempt = 0 } = {}) {
 
   try {
     const browserPage = await browser.newPage()
-    await browserPage.goto(SHUTDOWNS_PAGE, {
+    const response = await browserPage.goto(SHUTDOWNS_PAGE, {
       waitUntil: "load",
     })
+
+    if (!response.ok()) {
+      throw new Error(`status ${response.status()}`)
+    }
 
     const html = await browserPage.content()
     const match = html.match(SHUTDOWNS_DATA_MATCHER)
 
     if (!match) {
-      throw new Error("not found")
+      console.warn("⚠️ Shutdowns data not found.")
+      return null
     }
 
     const data = JSON.parse(match[1])
@@ -300,6 +305,8 @@ async function deleteServiceMessages() {
 
 async function run() {
   const data = await loadShutdownsData()
+  if (!data) return
+
   const schedule = generateSchedule(data)
 
   if (!schedule.length) {
