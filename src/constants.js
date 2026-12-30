@@ -10,7 +10,6 @@ export const shutdownsPages = {
 export const SHUTDOWNS_PAGE =
   shutdownsPages[String(process.env.REGION).toLocaleLowerCase()] ??
   shutdownsPages["kr"]
-export const SHUTDOWNS_DATA_MATCHER = /fact\s*=\s*(\{.*\})/s
 
 const GROUP_PREFIX = "GPV"
 export const GROUP = `${GROUP_PREFIX}${process.env.GROUP}`

@@ -22,7 +22,6 @@ import {
   GROUP,
   hours,
   PowerState,
-  SHUTDOWNS_DATA_MATCHER,
   SHUTDOWNS_PAGE,
   TELEGRAM_BOT_TOKEN,
   TELEGRAM_CHAT_ID,
@@ -48,15 +47,15 @@ async function loadShutdownsData({ attempt = 0 } = {}) {
       throw new Error(`status ${response.status()}`)
     }
 
-    const html = await browserPage.content()
-    const match = html.match(SHUTDOWNS_DATA_MATCHER)
+    const data = await browserPage.evaluate(() =>
+      typeof DisconSchedule === "undefined" ? null : DisconSchedule.fact
+    )
 
-    if (!match) {
+    if (!data) {
       console.warn("⚠️ Shutdowns data not found.")
       return null
     }
 
-    const data = JSON.parse(match[1])
     console.log("✅ Loading shutdowns data finished.")
     return data
   } catch (error) {
