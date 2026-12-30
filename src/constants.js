@@ -21,6 +21,12 @@ export const PowerState = Object.freeze({
   HALF_OFF: "first",
 })
 
+export const PowerIcon = Object.freeze({
+  true: "🔋",
+  false: "🪫",
+  null: "⚠️",
+})
+
 export const Day = Object.freeze({
   TODAY: "today",
   TOMORROW: "tomorrow",
@@ -32,6 +38,13 @@ export const DayTitle = Object.freeze({
 })
 
 export const hours = Array.from({ length: 24 }).map((_, i) => i)
+
+export const unknownSchedule = Object.freeze([
+  {
+    day: Day.TODAY,
+    intervals: [{ begin: "??:??", end: "??:??", power: null }],
+  },
+])
 
 export const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN
 export const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID

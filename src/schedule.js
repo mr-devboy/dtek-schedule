@@ -21,6 +21,7 @@ import {
   DayTitle,
   GROUP,
   hours,
+  PowerIcon,
   PowerState,
   SHUTDOWNS_PAGE,
   TELEGRAM_BOT_TOKEN,
@@ -29,6 +30,7 @@ import {
   RETRIES_TIMEOUT,
   RETRIES_MAX_COUNT,
   SERVICE_MESSAGES_LOOKUP_COUNT,
+  unknownSchedule,
 } from "./constants.js"
 import { equals, strike, subtract } from "./utils.js"
 
@@ -51,13 +53,13 @@ async function loadShutdownsData({ attempt = 0 } = {}) {
       typeof DisconSchedule === "undefined" ? null : DisconSchedule.fact
     )
 
-    if (!data) {
-      console.warn("⚠️ Shutdowns data not found.")
-      return null
+    if (data) {
+      console.log("✅ Loading shutdowns data finished.")
+      return data
     }
 
-    console.log("✅ Loading shutdowns data finished.")
-    return data
+    console.warn("⚠️ Shutdowns data not found.")
+    if (attempt === RETRIES_MAX_COUNT) return null
   } catch (error) {
     console.error(`❌ Loading shutdowns data failed: ${error.message}.`)
   } finally {
@@ -125,8 +127,12 @@ function generateDaySchedule({ day, states }) {
   }
 }
 
-function generateSchedule({ today, data: days = {} }) {
+function generateSchedule(data) {
   console.log("🌀 Generating schedule...")
+
+  if (!data) return unknownSchedule
+
+  const { today, data: days = {} } = data
 
   return [
     generateDaySchedule({
@@ -158,7 +164,7 @@ function generateDayScheduleText({ day, intervals, previousIntervals = [] }) {
     `<b>${DayTitle[day]}:</b>`,
     ...sortIntervals([...outdatedIntervals, ...intervals]).map(
       ({ begin, end, power, outdated }) => {
-        const icon = power ? "🔋" : "🪫"
+        const icon = PowerIcon[power]
         const range = `${begin} — ${end}`
 
         return `${icon} <code>${outdated ? strike(range) : range}</code>`
@@ -183,9 +189,11 @@ function generateMessage({ schedule, previousSchedule = [], updatedAt }) {
     .join("\n\n")
 
   const footer = [
-    `📢 <i>${updatedAt}</i>`,
+    updatedAt ? `📢 <i>${updatedAt}</i>` : undefined,
     `🤖 <i>${getCurrentTime()}</i>`,
-  ].join("\n")
+  ]
+    .filter((line) => line !== undefined)
+    .join("\n")
 
   return [body, footer].join("\n\n")
 }
@@ -304,8 +312,6 @@ async function deleteServiceMessages() {
 
 async function run() {
   const data = await loadShutdownsData()
-  if (!data) return
-
   const schedule = generateSchedule(data)
 
   if (!schedule.length) {
@@ -315,7 +321,7 @@ async function run() {
 
   await sendNotification({
     schedule,
-    updatedAt: data.update,
+    updatedAt: data?.update,
   })
 }
 
