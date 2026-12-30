@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.2.0](https://github.com/mr-devboy/dtek-schedule/compare/v4.1.0...v4.2.0) (2026-12-30)
+
+
+### Features
+
+* show unknown time when the schedule is missing on the page ([14b1916](https://github.com/mr-devboy/dtek-schedule/commit/14b1916bdc392ebe6265c88f3612320afc6a23e9))
+
+
+### Bug Fixes
+
+* skip the run when the schedule is missing on the page ([17fe8ff](https://github.com/mr-devboy/dtek-schedule/commit/17fe8ff61d3f1908f32a0c6ea45af2137133c7ee))
+
+
+### Code Refactoring
+
+* read shutdowns data from the page instead of matching html ([0528ac8](https://github.com/mr-devboy/dtek-schedule/commit/0528ac8dba9fb235c051dd477b1e7215f97d75d1))
+
 ## [4.1.0](https://github.com/mr-devboy/dtek-schedule/compare/v4.0.1...v4.1.0) (2026-12-21)
 
 
