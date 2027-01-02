@@ -24,6 +24,7 @@ import {
   PowerIcon,
   PowerState,
   SHUTDOWNS_PAGE,
+  SHUTDOWNS_PROXY,
   TELEGRAM_BOT_TOKEN,
   TELEGRAM_CHAT_ID,
   TELEGRAM_PIN_MESSAGE,
@@ -37,7 +38,11 @@ import { equals, strike, subtract } from "./utils.js"
 async function loadShutdownsData({ attempt = 0 } = {}) {
   console.log("🌀 Loading shutdowns data...")
 
-  const browser = await chromium.launch({ headless: true })
+  const isProxyNeeded = attempt > 0 && Boolean(SHUTDOWNS_PROXY)
+  const browser = await chromium.launch({
+    headless: true,
+    proxy: isProxyNeeded ? { server: SHUTDOWNS_PROXY } : undefined,
+  })
 
   try {
     const browserPage = await browser.newPage()
