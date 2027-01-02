@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.0](https://github.com/mr-devboy/dtek-schedule/compare/v4.2.0...v4.3.0) (2027-01-02)
+
+
+### Features
+
+* load shutdowns page through tailscale exit node ([e20506d](https://github.com/mr-devboy/dtek-schedule/commit/e20506d1c2f1cd759d77f17e79669322d2e296d1))
+
 ## [4.2.0](https://github.com/mr-devboy/dtek-schedule/compare/v4.1.0...v4.2.0) (2026-12-30)
 
 
