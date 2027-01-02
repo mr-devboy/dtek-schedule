@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.1](https://github.com/mr-devboy/dtek-schedule/compare/v4.3.0...v4.3.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* open shutdowns page in headed browser ([97a9d48](https://github.com/mr-devboy/dtek-schedule/commit/97a9d48e56f8c144f958f571bbdc03b3f2ca84ac))
+
 ## [4.3.0](https://github.com/mr-devboy/dtek-schedule/compare/v4.2.0...v4.3.0) (2027-01-02)
 
 
