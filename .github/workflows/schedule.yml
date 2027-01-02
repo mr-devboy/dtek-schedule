@@ -82,7 +82,7 @@ jobs:
           REGION: ${{ secrets.REGION }}
           GROUP: ${{ secrets.GROUP }}
           TELEGRAM_PIN_MESSAGE: ${{ vars.TELEGRAM_PIN_MESSAGE }}
-        run: node ./src/schedule.js
+        run: xvfb-run node ./src/schedule.js
 
       - name: Commit updated artifacts
         run: |
